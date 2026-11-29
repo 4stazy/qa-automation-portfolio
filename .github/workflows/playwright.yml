@@ -49,6 +49,17 @@ jobs:
           TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
 
+      - name: Run API contract checks
+        run: |
+          npm run test:api -- \
+            --grep "GET /users/profile with valid token|Create, get, update and delete note" \
+            --workers=1 \
+            --reporter=line
+        env:
+          CI: "true"
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+
       - name: Upload Playwright artifacts
         if: ${{ always() }}
         uses: actions/upload-artifact@v7

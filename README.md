@@ -28,6 +28,37 @@ Practice application:
 - TypeScript
 - Git / GitHub
 
+## QA Tooling Strategy
+
+| Tool                           | Purpose                                              | Execution                     |
+| ------------------------------ | ---------------------------------------------------- | ----------------------------- |
+| Playwright + TypeScript        | Primary API, UI and integration automation           | Local + GitHub Actions        |
+| Zod                            | Runtime REST response contract validation            | Selected Playwright API tests |
+| Postman + Postman CLI / Newman | Complementary API collection and data-driven testing | Local CLI                     |
+| SoapUI                         | SOAP/XML, WSDL and SOAP Fault validation             | Local                         |
+| PostgreSQL + Docker Compose    | Local database and API-to-DB verification practice   | Local lab                     |
+
+### CI Quality Gates
+
+GitHub Actions runs on pushes and pull requests to `main`.
+
+The workflow performs:
+
+1. TypeScript typecheck.
+2. Critical Playwright smoke tests.
+3. Selected API contract checks covering profile, note creation and note retrieval.
+4. Playwright artifact upload.
+
+Playwright remains the primary automation framework.
+
+Postman and SoapUI are complementary tools. Their full suites are not
+duplicated in CI.
+
+### Additional Test Documentation
+
+- [Postman CLI and Newman](docs/postman-cli.md)
+- [SOAP API Testing](docs/soap-testing.md)
+
 ## Current Automation Structure
 
 ```text

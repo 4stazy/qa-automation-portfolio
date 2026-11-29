@@ -3,6 +3,7 @@ import { test, expect } from "../../../fixtures/api.fixture";
 import { NotesApiClient } from "../../../clients/notes-api.client";
 import type { NotePayload, Note } from "../../../types/note.types";
 import { expectApiErrorResponse } from "../../../utils/api-assertions";
+import { z } from "zod";
 
 function expectNoteToMatch(actualNote: Note, expectedNote: NotePayload): void {
   expect(actualNote.title).toBe(expectedNote.title);
@@ -41,8 +42,26 @@ test.describe("Notes API", () => {
     try {
       const createNoteResponse =
         await authenticatedApiUser.notesClient.createNote(noteBody);
+      // const createNoteBody = await createNoteResponse.json();
+      // const createdNote = createNoteBody.data as Note;
+
       const createNoteBody = await createNoteResponse.json();
-      const createdNote = createNoteBody.data as Note;
+
+      const noteResponseSchema = z.object({
+        success: z.boolean(),
+        message: z.string(),
+        data: z.object({
+          id: z.string().min(1),
+          title: z.string(),
+          description: z.string(),
+          category: z.enum(["Home", "Work", "Personal"]),
+          completed: z.boolean(),
+        }),
+      });
+
+      const validatedCreateNote = noteResponseSchema.parse(createNoteBody);
+      const createdNote = validatedCreateNote.data;
+
       createdNoteId = createdNote.id;
       expect(createNoteResponse.status()).toBe(200);
       expectNoteToMatch(createdNote, noteBody);
@@ -50,10 +69,19 @@ test.describe("Notes API", () => {
       const noteResponse =
         await authenticatedApiUser.notesClient.getNote(createdNoteId);
       expect(noteResponse.status()).toBe(200);
+
+      // const noteResponseBody = await noteResponse.json();
+      // expect(noteResponseBody.message).toBe("Note successfully retrieved");
+      // expectNoteToMatch(noteResponseBody.data, noteBody);
+      // expect(noteResponseBody.data.id).toBe(createdNoteId);
+
       const noteResponseBody = await noteResponse.json();
-      expect(noteResponseBody.message).toBe("Note successfully retrieved");
-      expectNoteToMatch(noteResponseBody.data, noteBody);
-      expect(noteResponseBody.data.id).toBe(createdNoteId);
+      const validatedGetNote = noteResponseSchema.parse(noteResponseBody);
+
+      expect(validatedGetNote.message).toBe("Note successfully retrieved");
+      expectNoteToMatch(validatedGetNote.data, noteBody);
+      expect(validatedGetNote.data.id).toBe(createdNoteId);
+
       // Update note PUT method
       const noteUpdatedResponse =
         await authenticatedApiUser.notesClient.updateNote(
@@ -61,11 +89,13 @@ test.describe("Notes API", () => {
           noteBodyUpdate,
         );
       expect(noteUpdatedResponse.status()).toBe(200);
+
       const noteUpdatedResponseBody = await noteUpdatedResponse.json();
       expect(noteUpdatedResponseBody.message).toBe("Note successfully Updated");
       expectNoteToMatch(noteUpdatedResponseBody.data, noteBodyUpdate);
       expect(noteUpdatedResponseBody.success).toBe(true);
       expect(noteUpdatedResponseBody.data.id).toBe(createdNoteId);
+
       // Validation for persisted note updated state
       const updatedNoteGetResponse =
         await authenticatedApiUser.notesClient.getNote(createdNoteId);

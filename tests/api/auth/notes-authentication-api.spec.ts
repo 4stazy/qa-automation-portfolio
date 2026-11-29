@@ -3,6 +3,7 @@ import { AuthApiClient } from "../../../clients/auth-api.client";
 import { expectApiErrorResponse } from "../../../utils/api-assertions";
 import { getTestCredentials } from "../../../utils/test-credentials";
 import { UserRegisterData } from "../../../types/user.types";
+import { z } from "zod";
 
 type UserProfile = {
   id: string;
@@ -68,6 +69,18 @@ test.describe("Notes API - Authentication", () => {
 
     expect(userProfileResponse.status()).toBe(200);
     const userProfileResponseBody = await userProfileResponse.json();
+
+    const profileResponseSchema = z.object({
+      success: z.boolean(),
+      message: z.string(),
+      data: z.object({
+        id: z.string().min(1),
+        name: z.string().min(1),
+        email: z.email(),
+      }),
+    });
+
+    profileResponseSchema.parse(userProfileResponseBody);
 
     expect(userProfileResponseBody.success).toBe(true);
     expect(userProfileResponseBody.message).toBe("Profile successful");
