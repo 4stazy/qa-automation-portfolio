@@ -29,6 +29,7 @@ test("API-created note is visible in UI", async ({
   };
 
   let createdNoteId: string | undefined;
+  let testBodyFailed = false;
 
   try {
     const createResponse = await notesClient.createNote(noteBody);
@@ -67,9 +68,21 @@ test("API-created note is visible in UI", async ({
     expect(getNoteBody.data.description).toBe(noteBody.description);
     expect(getNoteBody.data.category).toBe(noteBody.category);
     expect(getNoteBody.data.completed).toBe(noteBody.completed);
+  } catch (error) {
+    testBodyFailed = true;
+    throw error;
   } finally {
     if (createdNoteId !== undefined) {
-      await notesClient.deleteNote(createdNoteId);
+      const cleanupMessage = `Failed to delete test note ${createdNoteId}`;
+      try {
+        const cleanupResponse = await notesClient.deleteNote(createdNoteId);
+        expect(cleanupResponse.status(), cleanupMessage).toBe(200);
+      } catch (cleanupError) {
+        if (!testBodyFailed) {
+          throw cleanupError;
+        }
+        console.error(cleanupMessage, cleanupError);
+      }
     }
   }
 });
